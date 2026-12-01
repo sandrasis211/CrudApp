@@ -1,57 +1,104 @@
-import React, { Component } from "react";
-import UserService from "../services/user-service";
+import React, { useState, useEffect } from "react";
 
-export default class Home extends Component {
-  constructor(props) {
-    super(props);
+const API = "http://localhost:8083/api";
 
-    this.state = {
-      content: []
-    };
+export default function Home() {
+  const [items, setItems] = useState([]);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [id, setId] = useState(null);
+  const [error, setError] = useState("");
+
+  async function request(path, options) {
+    const res = await fetch(API + path, options);
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error("Error en la API");
+    }
+    return data;
   }
 
-  componentDidMount() {
-    UserService.getPublicContent().then(
-      response => {
-        this.setState({
-          content: response.data
-        });
-      },
-      error => {
-        this.setState({
-          content:
-            (error.response && error.response.data) ||
-            error.message ||
-            error.toString()
-        });
-      }
-    );
+  async function load() {
+    try {
+      const data = await request("/get");
+      setItems(Array.isArray(data.heros) ? data.heros : []);
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
+  useEffect(() => { load(); }, []);
 
-  render() {
-    return (
-      <div className="container">
-        {this.state.content.map((item) => (
-        <header className="jumbotron">
-          <div className="row justify-content-between">
-            <h3>{item.title}</h3>
-            <h3 className="float-right">Created By: {item.createdBy}</h3>
-
-
-          </div>
-           <hr />
-
-
-          <h3>Content of Post</h3>
-          <br />
-          <h4>{item.content}</h4>
-          <br />
-          <b className="float-right">{item.createdAt.split("T")[0]}</b>
-
-        </header>
-        ))}
-      </div>
-    );
+  async function save(e) {
+    e.preventDefault();
+    try {
+      await request(id ? "/update/" + id : "/create", {
+        method: id ? "PUT" : "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, description})
+      });
+      setName("");
+      setDescription("");
+      setId(null);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
   }
+
+  async function remove(item) {
+    try {
+      await request("/remove/" + item._id, {method: "DELETE"});
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <div className="container mt-4">
+      <h2>CRUD - Heroes</h2>
+      {error && <div className="alert alert-danger">{error}</div>}
+      <form onSubmit={save}>
+        <input className="form-control mb-2"
+          placeholder="Nombre" required value={name}
+          onChange={e => setName(e.target.value)} />
+        <input className="form-control mb-2"
+          placeholder="Descripcion" required value={description}
+          onChange={e => setDescription(e.target.value)} />
+        <button className="btn btn-primary">
+          {id ? "Actualizar" : "Registrar"}
+        </button>
+      </form>
+      <hr />
+      <table className="table table-striped">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Descripcion</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map(item => (
+            <tr key={item._id}>
+              <td>{item.name}</td>
+              <td>{item.description}</td>
+              <td>
+                <button className="btn btn-warning mr-2"
+                  onClick={() => {
+                    setId(item._id);
+                    setName(item.name);
+                    setDescription(item.description);
+                  }}>Editar</button>
+                <button className="btn btn-danger"
+                  onClick={() => remove(item)}>Eliminar</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
