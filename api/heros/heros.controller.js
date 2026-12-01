@@ -1,4 +1,4 @@
-import * as Heros from "./heros.dao.js"
+import { herosMOdel as Heros } from "./heros.dao.js"
 
 export const createHero = function (req, res, next) {
     var hero = {
@@ -8,7 +8,7 @@ export const createHero = function (req, res, next) {
 
     Heros.create(hero, function(err, hero) {
         if(err) {
-            res.json({
+            return res.status(500).json({
                 error : err
             })
         }
@@ -21,7 +21,7 @@ export const createHero = function (req, res, next) {
 export const getHeros = function(req, res, next) {
     Heros.get({}, function(err, heros) {
         if(err) {
-            res.json({
+            return res.status(500).json({
                 error: err
             })
         }
@@ -34,7 +34,7 @@ export const getHeros = function(req, res, next) {
 export const getHero = function(req, res, next) {
     Heros.get({name: req.params.name}, function(err, heros) {
         if(err) {
-            res.json({
+            return res.status(500).json({
                 error: err
             })
         }
@@ -52,7 +52,7 @@ export const updateHero = function(req, res, next) {
     // using updateOne() instead of update()
     Heros.updateOne({_id: req.params.id}, hero, function(err, hero) {
         if(err) {
-            res.json({
+            return res.status(500).json({
                 error : err
             })
         }
@@ -65,7 +65,7 @@ export const updateHero = function(req, res, next) {
 export const removeHero = function(req, res, next) {
     Heros.delete({_id: req.params.id}, function(err, hero) {
         if(err) {
-            res.json({
+            return res.status(500).json({
                 error : err
             })
         }
