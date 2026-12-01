@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:4000/auth";
+const API_URL = "http://localhost:8083/auth";
 
 class AuthService{
     login(username,password){

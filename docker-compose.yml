@@ -1,0 +1,25 @@
+services:
+  mongo:
+    image: mongo:5.0
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build: .
+    ports:
+      - "127.0.0.1:8083:4000"
+    environment:
+      MONGO_URL: mongodb://mongo:27017/crud-mean
+    depends_on:
+      - mongo
+    restart: on-failure
+
+  frontend:
+    build: ./front/react-jwt-auth
+    ports:
+      - "127.0.0.1:3003:3000"
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
